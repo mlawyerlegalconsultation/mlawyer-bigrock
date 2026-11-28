@@ -73,6 +73,37 @@ const getProfilePhotoUrl = (path) => {
   return `${BASE_API_URL}/lawyer/file/file-profile/${fileName}`;
 };
 
+const ONES_WORDS = [
+  'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+  'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen',
+];
+const TENS_WORDS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+const numberToWords = (num) => {
+  if (!Number.isInteger(num) || num < 0 || num > 99) return String(num);
+  if (num < 20) return ONES_WORDS[num];
+  const tens = Math.floor(num / 10);
+  const ones = num % 10;
+  return ones === 0 ? TENS_WORDS[tens] : `${TENS_WORDS[tens]}-${ONES_WORDS[ones]}`;
+};
+
+// Build default bio text for newly created profiles
+const buildAutoProfileBio = ({ salutation, firstName, middleName, lastName, experience, specialization }) => {
+  const hasName = [firstName, middleName, lastName].some((part) => (part || '').trim());
+  if (!hasName) return '';
+
+  const fullName = [salutation, firstName, middleName, lastName]
+    .map((part) => (part || '').trim())
+    .filter(Boolean)
+    .join(' ');
+  const parsedExp = Number.parseInt(experience, 10);
+  const expNum = Number.isFinite(parsedExp) && parsedExp >= 0 ? parsedExp : 3;
+  const expWords = numberToWords(expNum);
+  const specsText = Array.isArray(specialization) && specialization.length > 0 ? specialization.join(', ') : '';
+
+  return `I, ${fullName}, have ${expWords} (${expNum}) years of professional experience in the following areas of specialization: ${specsText}.`;
+};
+
 const ProfileAdvocate = () => {
   const navigate = useNavigate();
   const {
@@ -115,7 +146,6 @@ const ProfileAdvocate = () => {
     mobileNumber: '',
     email: '',
     barCouncilId: '',
-    enrollmentNo: '',
     experience: 3,
     qualification: '',
     aboutAs: '',
@@ -228,22 +258,37 @@ const ProfileAdvocate = () => {
     navigate('/login', { replace: true });
   };
 
+  const isAboutAsManuallyEditedRef = useRef(false);
+
   // Sync loaded lawyer data into form
   const syncFormData = (data) => {
     if (!data) return;
     const expVal = Number(data.experience);
+    const normalizedExp = !isNaN(expVal) && expVal >= 3 ? expVal : 3;
+    const normalizedSpecs = Array.isArray(data.specialization) ? data.specialization : [];
+    const normalizedSalutation = data.salutation || 'Mr.';
+    const generatedBio = buildAutoProfileBio({
+      salutation: normalizedSalutation,
+      firstName: data.firstName || '',
+      middleName: data.middleName || '',
+      lastName: data.lastName || '',
+      experience: normalizedExp,
+      specialization: normalizedSpecs,
+    });
+    const existingAboutAs = (data.aboutAs || '').trim();
+    isAboutAsManuallyEditedRef.current = Boolean(existingAboutAs && existingAboutAs !== generatedBio);
+
     setProfileForm({
-      salutation: data.salutation || 'Mr.',
+      salutation: normalizedSalutation,
       firstName: data.firstName || '',
       middleName: data.middleName || '',
       lastName: data.lastName || '',
       mobileNumber: data.mobileNumber || '',
       email: data.email || '',
       barCouncilId: data.barCouncilId || '',
-      enrollmentNo: data.enrollmentNo || '',
-      experience: !isNaN(expVal) && expVal >= 3 ? expVal : 3,
+      experience: normalizedExp,
       qualification: data.qualification || '',
-      aboutAs: data.aboutAs || '',
+      aboutAs: existingAboutAs ? data.aboutAs : generatedBio,
       address1: data.address1 || '',
       address2: data.address2 || '',
       city: data.city || '',
@@ -252,7 +297,7 @@ const ProfileAdvocate = () => {
       pincode: data.pincode || '',
       panCardNumber: (data.panCardNumber || '').toUpperCase(),
       proofType: data.proofType || proofTypeConfig?.defaultValue || '',
-      specialization: Array.isArray(data.specialization) ? data.specialization : [],
+      specialization: normalizedSpecs,
       available: data.available ?? true,
     });
   };
@@ -272,9 +317,41 @@ const ProfileAdvocate = () => {
     }
   }, [queryLawyerData, authLawyerDetails]);
 
+  // Auto-fill Professional Summary / Bio while creating profile unless manually edited
+  useEffect(() => {
+    if (isApproved || isAboutAsManuallyEditedRef.current) return;
+    const generatedBio = buildAutoProfileBio({
+      salutation: profileForm.salutation,
+      firstName: profileForm.firstName,
+      middleName: profileForm.middleName,
+      lastName: profileForm.lastName,
+      experience: profileForm.experience,
+      specialization: profileForm.specialization,
+    });
+    if (generatedBio && generatedBio !== profileForm.aboutAs) {
+      setProfileForm((prev) => ({
+        ...prev,
+        aboutAs: generatedBio,
+      }));
+    }
+  }, [
+    isApproved,
+    profileForm.salutation,
+    profileForm.firstName,
+    profileForm.middleName,
+    profileForm.lastName,
+    profileForm.experience,
+    profileForm.specialization,
+    profileForm.aboutAs,
+  ]);
+
   // Handle standard input change with live formatting
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
+
+    if (name === 'aboutAs') {
+      isAboutAsManuallyEditedRef.current = true;
+    }
 
     let cleanValue = value;
     if (name === 'panCardNumber') {
@@ -353,9 +430,6 @@ const ProfileAdvocate = () => {
     if (!profileForm.barCouncilId.trim()) {
       return 'Bar Council ID is required.';
     }
-    if (!profileForm.enrollmentNo.trim()) {
-      return 'Enrollment Number is required.';
-    }
     const exp = Number(profileForm.experience);
     if (isNaN(exp) || exp < 3) {
       return 'Minimum legal experience required is 3 years.';
@@ -408,7 +482,6 @@ const ProfileAdvocate = () => {
       mobileNumber: profileForm.mobileNumber,
       email: profileForm.email.trim(),
       barCouncilId: profileForm.barCouncilId.trim().toUpperCase(),
-      enrollmentNo: (profileForm.enrollmentNo || '').trim().toUpperCase(),
       experience: Math.max(3, Number(profileForm.experience) || 3),
       qualification: profileForm.qualification.trim(),
       aboutAs: profileForm.aboutAs.trim(),
@@ -937,12 +1010,6 @@ const ProfileAdvocate = () => {
                     <span>Bar ID: <strong className="text-white">{profileForm.barCouncilId}</strong></span>
                   </div>
                 )}
-                {profileForm.enrollmentNo && (
-                  <div className="flex items-center gap-1.5">
-                    <FaIdCard className="text-secondary" />
-                    <span>Enrollment: <strong className="text-white">{profileForm.enrollmentNo}</strong></span>
-                  </div>
-                )}
                 <div className="flex items-center gap-1.5">
                   <FaPhoneAlt className="text-secondary text-xs" />
                   <span>+91 {profileForm.mobileNumber}</span>
@@ -1273,38 +1340,20 @@ const ProfileAdvocate = () => {
                     </h3>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
                     {/* Bar Council ID / Name */}
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                        Bar Council ID <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        name="barCouncilId"
-                        value={profileForm.barCouncilId}
-                        onChange={handleInputChange}
-                        disabled={isApproved}
-                        required
-                        className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-secondary/50 uppercase disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed disabled:text-gray-700 dark:disabled:text-gray-300"
-                      />
-                    </div>
-
-                    {/* Enrollment Number */}
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
-                        Enrollment Number <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        name="enrollmentNo"
-                        value={profileForm.enrollmentNo}
-                        onChange={handleInputChange}
-                        disabled={isApproved}
-                        required
-                        className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-secondary/50 uppercase font-mono disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed disabled:text-gray-700 dark:disabled:text-gray-300"
-                      />
-                    </div>
+                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
+                      Bar Council ID / Enrollment Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="barCouncilId"
+                      value={profileForm.barCouncilId}
+                      onChange={handleInputChange}
+                      disabled={isApproved}
+                      required
+                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-secondary/50 uppercase disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed disabled:text-gray-700 dark:disabled:text-gray-300"
+                    />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">

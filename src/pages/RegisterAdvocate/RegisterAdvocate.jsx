@@ -421,6 +421,17 @@ const RegisterAdvocate = () => {
                   </div>
                 </div>
 
+                {/* Back to Login Button */}
+                <div className="max-w-md mx-auto">
+                  <Link
+                    to="/login"
+                    className="w-full py-3.5 px-6 bg-primary hover:bg-primary/95 text-white font-bold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-center gap-2 text-sm sm:text-base"
+                  >
+                    <span>Back to Login</span>
+                    <FaArrowRight className="text-sm" />
+                  </Link>
+                </div>
+
                 {/* Download MLawyer Pro App Box */}
                 <div className="p-6 rounded-2xl bg-gradient-to-r from-teal-50 via-teal-100/40 to-teal-50 dark:from-gray-900/90 dark:via-gray-800 dark:to-gray-900/90 border border-teal-200 dark:border-gray-700 max-w-md mx-auto space-y-4">
                   <div>

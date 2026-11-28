@@ -23,16 +23,6 @@ const clearAuthStorage = () => {
   localStorage.removeItem('lawyer_session_expiry');
 };
 
-// Helper to generate or get a unique device token
-const getDeviceToken = () => {
-  let token = localStorage.getItem('mlawyer_device_token');
-  if (!token) {
-    token = 'web_' + Math.random().toString(36).substring(2) + Date.now().toString(36);
-    localStorage.setItem('mlawyer_device_token', token);
-  }
-  return token;
-};
-
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => {
     if (isSessionExpired()) {
@@ -82,7 +72,6 @@ export const AuthProvider = ({ children }) => {
       const payload = {
         mobileNumber: formatMobileNumber(mobileNumber),
         password: password.trim(),
-        deviceToken: getDeviceToken(),
       };
 
       const response = await fetch(`${BASE_API_URL}/user/login`, {
