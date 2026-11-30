@@ -651,6 +651,7 @@ const ProfileAdvocate = () => {
 
   // Handle bank input change with numeric/IFSC formatting
   const handleBankInputChange = (e) => {
+    if (isApproved) return;
     const { name, value, type, checked } = e.target;
     let cleanVal = value;
     if (name === 'accountNumber' || name === 'confirmAccountNumber') {
@@ -701,6 +702,10 @@ const ProfileAdvocate = () => {
   // Save bank details handler (Save and Finish -> moves to Account & Pro App tab)
   const handleSaveBankDetails = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
+    if (isApproved) {
+      toast.info('Verified bank account & settlement details are locked against edits.', 'Bank Details Locked');
+      return;
+    }
     setBankSaveSuccess('');
     setBankSaveError('');
 
@@ -1998,6 +2003,24 @@ const ProfileAdvocate = () => {
                 </div>
               </div>
 
+              {/* Verified & Approved Notice */}
+              {isApproved && (
+                <div className="mb-8 p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 flex items-start sm:items-center gap-3.5 shadow-xs">
+                  <div className="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 text-2xl">
+                    <FaShieldAlt />
+                  </div>
+                  <div className="space-y-0.5">
+                    <h4 className="font-bold text-sm sm:text-base text-emerald-950 dark:text-emerald-100 flex items-center gap-2">
+                      <MdVerified className="text-emerald-500 text-lg" />
+                      <span>Verified Advocate Bank Details</span>
+                    </h4>
+                    <p className="text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 leading-relaxed">
+                      Your account is verified. Bank account &amp; settlement details are locked against direct edits.
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Feedback messages */}
               {bankSaveSuccess && (
                 <div className="mb-6 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-sm flex items-center gap-3 font-semibold">
@@ -2073,7 +2096,7 @@ const ProfileAdvocate = () => {
 
               {/* Bank Account Form Fields */}
               <form onSubmit={handleSaveBankDetails} className="space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <fieldset disabled={isApproved} className="grid grid-cols-1 sm:grid-cols-2 gap-5 disabled:opacity-95">
                   {/* Account Holder Name */}
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
@@ -2084,9 +2107,10 @@ const ProfileAdvocate = () => {
                       name="accountHolderName"
                       value={bankForm.accountHolderName}
                       onChange={handleBankInputChange}
+                      disabled={isApproved}
                       placeholder="e.g. Adv. Rajesh Kumar"
                       required
-                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-secondary/50"
+                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-secondary/50 disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed disabled:text-gray-700 dark:disabled:text-gray-300"
                     />
                     <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
                       Must match the legal name on your PAN and Bar Council certificate for automated fee settlements.
@@ -2103,9 +2127,10 @@ const ProfileAdvocate = () => {
                       name="bankName"
                       value={bankForm.bankName}
                       onChange={handleBankInputChange}
+                      disabled={isApproved}
                       placeholder="e.g. State Bank of India, HDFC Bank, ICICI Bank"
                       required
-                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-secondary/50"
+                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-secondary/50 disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed disabled:text-gray-700 dark:disabled:text-gray-300"
                     />
                   </div>
 
@@ -2119,9 +2144,10 @@ const ProfileAdvocate = () => {
                       name="branchName"
                       value={bankForm.branchName}
                       onChange={handleBankInputChange}
+                      disabled={isApproved}
                       placeholder="e.g. High Court Branch / Fort Branch"
                       required
-                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-secondary/50"
+                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-secondary/50 disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed disabled:text-gray-700 dark:disabled:text-gray-300"
                     />
                   </div>
 
@@ -2136,9 +2162,10 @@ const ProfileAdvocate = () => {
                       name="accountNumber"
                       value={bankForm.accountNumber}
                       onChange={handleBankInputChange}
+                      disabled={isApproved}
                       placeholder="e.g. 50100234567890"
                       required
-                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-secondary/50"
+                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-secondary/50 disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed disabled:text-gray-700 dark:disabled:text-gray-300"
                     />
                   </div>
 
@@ -2166,9 +2193,10 @@ const ProfileAdvocate = () => {
                       name="confirmAccountNumber"
                       value={bankForm.confirmAccountNumber}
                       onChange={handleBankInputChange}
+                      disabled={isApproved}
                       placeholder="Re-enter bank account number"
                       required
-                      className={`w-full px-3.5 py-3 rounded-xl border text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-secondary/50 bg-white dark:bg-gray-900 text-gray-900 dark:text-white ${bankForm.confirmAccountNumber && bankForm.accountNumber !== bankForm.confirmAccountNumber
+                      className={`w-full px-3.5 py-3 rounded-xl border text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-secondary/50 bg-white dark:bg-gray-900 text-gray-900 dark:text-white disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed disabled:text-gray-700 dark:disabled:text-gray-300 ${bankForm.confirmAccountNumber && bankForm.accountNumber !== bankForm.confirmAccountNumber
                         ? 'border-red-400 dark:border-red-600'
                         : 'border-gray-200 dark:border-gray-700'
                         }`}
@@ -2185,10 +2213,11 @@ const ProfileAdvocate = () => {
                       name="ifsc"
                       value={bankForm.ifsc}
                       onChange={handleBankInputChange}
+                      disabled={isApproved}
                       placeholder="e.g. SBIN0001234 or HDFC0000001"
                       maxLength={11}
                       required
-                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-mono uppercase focus:outline-hidden focus:ring-2 focus:ring-secondary/50"
+                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-mono uppercase focus:outline-hidden focus:ring-2 focus:ring-secondary/50 disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed disabled:text-gray-700 dark:disabled:text-gray-300"
                     />
                     <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
                       11 characters alphanumeric code printed on your cheque leaf or bank passbook.
@@ -2204,8 +2233,9 @@ const ProfileAdvocate = () => {
                       name="accountType"
                       value={bankForm.accountType}
                       onChange={handleBankInputChange}
+                      disabled={isApproved}
                       required
-                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-secondary/50"
+                      className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-hidden focus:ring-2 focus:ring-secondary/50 disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed disabled:text-gray-700 dark:disabled:text-gray-300"
                     >
                       <option value="SAVINGS">Savings Account (SAVINGS)</option>
                       <option value="CURRENT">Current Account (CURRENT)</option>
@@ -2214,20 +2244,21 @@ const ProfileAdvocate = () => {
 
                   {/* Primary Payout Toggle */}
                   <div className="sm:col-span-2 pt-2">
-                    <label className="inline-flex items-center gap-3 cursor-pointer">
+                    <label className={`inline-flex items-center gap-3 ${isApproved ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'}`}>
                       <input
                         type="checkbox"
                         name="primary"
                         checked={bankForm.primary}
                         onChange={handleBankInputChange}
-                        className="w-4 h-4 text-primary rounded border-gray-300 focus:ring-secondary"
+                        disabled={isApproved}
+                        className="w-4 h-4 text-primary rounded border-gray-300 focus:ring-secondary disabled:cursor-not-allowed"
                       />
                       <span className="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-300">
                         Set as Primary Bank Account for consultation fee payouts
                       </span>
                     </label>
                   </div>
-                </div>
+                </fieldset>
 
                 {/* Navigation and Save and Finish Action Buttons */}
                 <div className="mt-8 pt-6 border-t border-gray-100 dark:border-gray-700/80 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -2242,23 +2273,37 @@ const ProfileAdvocate = () => {
                     <span>← Back to KYC Documents</span>
                   </button>
 
-                  <button
-                    type="submit"
-                    disabled={updateAccountMutation.isPending}
-                    className="w-full sm:w-auto px-8 py-4 bg-primary hover:bg-primary/95 text-white font-bold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 text-base"
-                  >
-                    {updateAccountMutation.isPending ? (
-                      <>
-                        <FaSpinner className="animate-spin text-lg" />
-                        <span>Saving & Finishing...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Save and Finish</span>
-                        <FaArrowRight className="text-sm" />
-                      </>
-                    )}
-                  </button>
+                  {isApproved ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('account');
+                        window.scrollTo({ top: 380, behavior: 'smooth' });
+                      }}
+                      className="w-full sm:w-auto px-8 py-4 bg-primary hover:bg-primary/95 text-white font-bold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer text-base"
+                    >
+                      <span>Proceed to Account &amp; Pro App</span>
+                      <FaArrowRight className="text-sm" />
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={updateAccountMutation.isPending}
+                      className="w-full sm:w-auto px-8 py-4 bg-primary hover:bg-primary/95 text-white font-bold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 text-base"
+                    >
+                      {updateAccountMutation.isPending ? (
+                        <>
+                          <FaSpinner className="animate-spin text-lg" />
+                          <span>Saving & Finishing...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Save and Finish</span>
+                          <FaArrowRight className="text-sm" />
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </form>
             </div>
