@@ -35,7 +35,7 @@ const LatestFromMLawyer = () => {
       setLoading(true);
       try {
         const response = await fetch(
-          `https://graph.instagram.com/me/media?fields=id,media_type,permalink,caption,timestamp&limit=50&access_token=${accessToken}`
+          `https://graph.facebook.com/v27.0/17841440671931327/media?fields=id,media_type,permalink,timestamp,thumbnail_url&limit=10&access_token=${accessToken}`
         );
         if (!response.ok) {
           let errMsg = response.statusText;
